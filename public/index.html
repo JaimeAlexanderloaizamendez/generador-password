@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Generador de Contraseñas</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="contenedor">
+
+  <h2>🔐 Generador de Contraseñas</h2>
+
+  <!-- RESULTADO -->
+  <div class="resultado-box">
+    <span id="resultado">********</span>
+    <button onclick="copiar()">📋</button>
+  </div>
+
+  <!-- SEGURIDAD -->
+  <p id="seguridad"></p>
+  <div class="barra-fondo">
+    <div id="barra"></div>
+  </div>
+
+  <!-- CONFIGURACIÓN -->
+  <div class="seccion">
+    <label>Longitud: <span id="valor">10</span></label>
+    <input type="range" id="longitud" min="4" max="20" value="10" oninput="mostrarValor(this.value)">
+  </div>
+
+  <div class="checks">
+    <label><input type="checkbox" id="letras" checked> Letras</label>
+    <label><input type="checkbox" id="numeros" checked> Números</label>
+    <label><input type="checkbox" id="simbolos"> Símbolos</label>
+  </div>
+
+  <button class="btn-generar" onclick="generar()">Generar contraseña</button>
+
+  <!-- DIVISIÓN -->
+  <div class="linea"></div>
+
+  <!-- VERIFICADOR -->
+  <h3>🔍 Verificar contraseña</h3>
+
+  <div class="input-box">
+    <input type="text" id="passwordCheck" placeholder="Escribe una contraseña">
+    <button onclick="verificar()">Verificar</button>
+  </div>
+
+  <p id="resultadoCheck"></p>
+
+</div>
+
+<script>
+
+function mostrarValor(val) {
+  document.getElementById('valor').innerText = val;
+}
+
+function generar() {
+  const longitud = document.getElementById('longitud').value;
+
+  const letras = document.getElementById('letras').checked;
+  const numeros = document.getElementById('numeros').checked;
+  const simbolos = document.getElementById('simbolos').checked;
+
+  console.log("ENVIO:", longitud, letras, numeros, simbolos); // 👈 verificar
+
+  fetch(`/password?long=${longitud}&l=${letras}&n=${numeros}&s=${simbolos}`)
+    .then(res => res.text())
+    .then(data => {
+  document.getElementById('resultado').innerText = data;
+
+  actualizarSeguridad(data); // 👈 clave
+});
+}
+
+function copiar() {
+  const texto = document.getElementById('resultado').innerText;
+  navigator.clipboard.writeText(texto);
+  alert("Copiado");
+}
+
+function evaluarSeguridad(password) {
+
+  let nivel = 0;
+
+  // 🔹 Longitud
+  if (password.length >= 8) nivel++;
+  if (password.length >= 12) nivel++;
+
+  // 🔹 Tipos de caracteres
+  if (/[a-z]/.test(password)) nivel++;
+  if (/[A-Z]/.test(password)) nivel++;
+  if (/[0-9]/.test(password)) nivel++;
+  if (/[^A-Za-z0-9]/.test(password)) nivel++;
+
+  // 🔹 Resultado final
+  if (nivel <= 2) return "Poco segura";
+  if (nivel <= 4) return "Media";
+  return "Segura";
+}
+
+function actualizarSeguridad(password) {
+
+  const texto = document.getElementById('seguridad');
+  const barra = document.getElementById('barra');
+
+  const nivel = evaluarSeguridad(password);
+
+  if (nivel === "Poco segura") {
+    texto.innerText = "🔴 Poco segura";
+    barra.style.width = "30%";
+    barra.style.background = "red";
+
+  } else if (nivel === "Media") {
+    texto.innerText = "🟠 Media";
+    barra.style.width = "60%";
+    barra.style.background = "orange";
+
+  } else {
+    texto.innerText = "🟢 Segura";
+    barra.style.width = "100%";
+    barra.style.background = "green";
+  }
+}
+function verificar() {
+  const pass = document.getElementById('passwordCheck').value;
+
+  if (!pass) {
+    document.getElementById('resultadoCheck').innerText = "⚠️ Escribe una contraseña";
+    return;
+  }
+
+  fetch(`/check-password?pass=${pass}`)
+    .then(res => res.text())
+    .then(data => {
+
+      const resultado = document.getElementById('resultadoCheck');
+      resultado.innerText = data;
+
+      // 🎨 colores visuales
+      if (data.includes("Filtrada")) {
+        resultado.style.color = "red";
+      } else {
+        resultado.style.color = "green";
+      }
+    });
+}
+
+</script>
+
+</body>
+</html>
